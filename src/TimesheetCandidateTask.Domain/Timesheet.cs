@@ -1,4 +1,6 @@
-namespace TimesheetCandidateTask.Api.Domain;
+using TimesheetCandidateTask.Contracts;
+
+namespace TimesheetCandidateTask.Domain;
 
 public sealed class Timesheet
 {
@@ -7,6 +9,16 @@ public sealed class Timesheet
     public DateTime PeriodStart { get; set; }
     public TimesheetStatus Status { get; set; } = TimesheetStatus.Draft;
     public List<TimesheetLine> Lines { get; set; } = new();
+
+    public bool HasEmployee(Guid employeeId) => Lines.Any(line => line.EmployeeId == employeeId);
+
+    public void AddLine(TimesheetLine line)
+    {
+        if (HasEmployee(line.EmployeeId))
+            throw new InvalidOperationException("Строка этого сотрудника уже есть в табеле.");
+
+        Lines.Add(line);
+    }
 }
 
 public sealed class TimesheetLine
@@ -29,25 +41,4 @@ public sealed class TimesheetDay
     public TimesheetDayType DayType { get; set; }
     public string? AbsenceCode { get; set; }
     public string? Comment { get; set; }
-}
-
-public enum TimesheetStatus
-{
-    Draft,
-    Approved
-}
-
-public enum EmploymentType
-{
-    Main,
-    PartTime,
-    Contractor
-}
-
-public enum TimesheetDayType
-{
-    Workday,
-    Weekend,
-    Holiday,
-    Absence
 }

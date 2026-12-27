@@ -1,12 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net6.0</TargetFramework>
+    <TargetFramework>net6.0-windows</TargetFramework>
     <IsPackable>false</IsPackable>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="6.0.36" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="xunit" Version="2.6.6" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.6">
@@ -17,5 +18,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\TimesheetCandidateTask.Api\TimesheetCandidateTask.Api.csproj" />
+    <ProjectReference Include="..\..\src\TimesheetCandidateTask.Wpf\TimesheetCandidateTask.Wpf.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TimesheetCandidateTask.Contracts\TimesheetCandidateTask.Contracts.csproj" />
   </ItemGroup>
 </Project>

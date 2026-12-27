@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoMapper" Version="13.0.1" />
+    <PackageReference Include="FluentValidation" Version="11.12.0" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.12.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TimesheetCandidateTask.Domain\TimesheetCandidateTask.Domain.csproj" />
+    <ProjectReference Include="..\TimesheetCandidateTask.Infrastructure.Interfaces.DataAccess\TimesheetCandidateTask.Infrastructure.Interfaces.DataAccess.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TimesheetCandidateTask.Contracts\TimesheetCandidateTask.Contracts.csproj" />
+  </ItemGroup>
+</Project>
