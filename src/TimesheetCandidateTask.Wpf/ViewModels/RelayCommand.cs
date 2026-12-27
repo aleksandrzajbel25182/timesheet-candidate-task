@@ -4,12 +4,21 @@ namespace TimesheetCandidateTask.Wpf.ViewModels;
 
 public sealed class RelayCommand : ICommand
 {
-    private readonly Action _execute;
+    private readonly Func<Task> _executeAsync;
     private readonly Func<bool>? _canExecute;
 
     public RelayCommand(Action execute, Func<bool>? canExecute = null)
+        : this(() =>
+        {
+            execute();
+            return Task.CompletedTask;
+        }, canExecute)
     {
-        _execute = execute;
+    }
+
+    public RelayCommand(Func<Task> executeAsync, Func<bool>? canExecute = null)
+    {
+        _executeAsync = executeAsync;
         _canExecute = canExecute;
     }
 
@@ -17,7 +26,7 @@ public sealed class RelayCommand : ICommand
 
     public bool CanExecute(object? parameter) => _canExecute?.Invoke() ?? true;
 
-    public void Execute(object? parameter) => _execute();
+    public async void Execute(object? parameter) => await _executeAsync();
 
     public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }

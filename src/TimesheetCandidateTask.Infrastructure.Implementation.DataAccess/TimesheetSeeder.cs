@@ -1,11 +1,14 @@
-using TimesheetCandidateTask.Api.Domain;
+using TimesheetCandidateTask.Contracts;
 
-namespace TimesheetCandidateTask.Api.Infrastructure;
+using TimesheetCandidateTask.Domain;
+
+namespace TimesheetCandidateTask.Infrastructure.Implementation.DataAccess;
 
 public static class TimesheetSeeder
 {
     public static readonly Guid RetailId = Guid.Parse("c4335485-a459-424f-90fc-8e8e4445f121");
     public static readonly Guid EmployeeId = Guid.Parse("e8abb9fa-b564-41ae-8d1f-fbbc99c0f54e");
+    public static readonly Guid PositionId = Guid.Parse("7b442775-f9ee-4cf5-b3c3-75687650a81f");
 
     public static void Seed(TimesheetDbContext db)
     {
@@ -17,7 +20,7 @@ public static class TimesheetSeeder
         var line = new TimesheetLine
         {
             EmployeeId = EmployeeId,
-            PositionId = Guid.Parse("7b442775-f9ee-4cf5-b3c3-75687650a81f"),
+            PositionId = PositionId,
             EmploymentType = EmploymentType.Main,
             Days = new List<TimesheetDay>
             {

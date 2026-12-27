@@ -9,4 +9,12 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="6.0.36" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TimesheetCandidateTask.Infrastructure.Implementation.DataAccess\TimesheetCandidateTask.Infrastructure.Implementation.DataAccess.csproj" />
+    <ProjectReference Include="..\TimesheetCandidateTask.UseCases\TimesheetCandidateTask.UseCases.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TimesheetCandidateTask.Contracts\TimesheetCandidateTask.Contracts.csproj" />
+  </ItemGroup>
 </Project>

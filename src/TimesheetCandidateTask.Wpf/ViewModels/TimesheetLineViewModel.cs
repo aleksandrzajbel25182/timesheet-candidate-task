@@ -1,16 +1,16 @@
-using TimesheetCandidateTask.Api.Application;
-using TimesheetCandidateTask.Api.Domain;
+using TimesheetCandidateTask.Contracts;
+using TimesheetCandidateTask.Wpf.Application;
 
 namespace TimesheetCandidateTask.Wpf.ViewModels;
 
 public sealed class TimesheetLineViewModel : ObservableObject
 {
-    private readonly TimesheetLine _line;
+    private readonly TimesheetLineResponse _line;
     private readonly Action _changed;
     private string? _firstDayComment;
     private string? _secondDayComment;
 
-    public TimesheetLineViewModel(TimesheetLine line, Action changed)
+    public TimesheetLineViewModel(TimesheetLineResponse line, Action changed)
     {
         _line = line;
         _changed = changed;
@@ -18,12 +18,14 @@ public sealed class TimesheetLineViewModel : ObservableObject
         _secondDayComment = SecondDay.Comment;
     }
 
-    public string EmployeeName => "Иванов И.И.";
+    public int LineId => _line.Id;
+    public Guid EmployeeId => _line.EmployeeId;
+    public string EmployeeName => DemoTimesheet.EmployeeName(_line.EmployeeId);
     public decimal FirstDayHours => FirstDay.Hours;
     public decimal SecondDayHours => SecondDay.Hours;
-    public decimal WorkedHours => TimesheetCalculator.Calculate(_line).WorkedHours;
-    public decimal HolidayHours => TimesheetCalculator.Calculate(_line).HolidayHours;
-    public decimal TotalHours => TimesheetCalculator.Calculate(_line).TotalHours;
+    public decimal WorkedHours => _line.Totals.WorkedHours;
+    public decimal HolidayHours => _line.Totals.HolidayHours;
+    public decimal TotalHours => _line.Totals.TotalHours;
 
     public string? FirstDayComment
     {
@@ -49,19 +51,16 @@ public sealed class TimesheetLineViewModel : ObservableObject
         }
     }
 
-    public TimesheetLine Line => _line;
+    public SaveTimesheetLineRequest ToSaveRequest() => new(
+        _line.EmployeeId,
+        _line.PositionId,
+        _line.EmploymentType,
+        _line.IsNight,
+        _line.Days.Select(day => day.Date == FirstDay.Date ? day with { Comment = _firstDayComment }
+                : day.Date == SecondDay.Date ? day with { Comment = _secondDayComment } : day)
+            .Select(day => new SaveTimesheetDayRequest(day.Date, day.Hours, day.DayType, day.AbsenceCode, day.Comment))
+            .ToList());
 
-    public void Refresh()
-    {
-        _firstDayComment = FirstDay.Comment;
-        _secondDayComment = SecondDay.Comment;
-        OnPropertyChanged(nameof(FirstDayComment));
-        OnPropertyChanged(nameof(SecondDayComment));
-        OnPropertyChanged(nameof(WorkedHours));
-        OnPropertyChanged(nameof(HolidayHours));
-        OnPropertyChanged(nameof(TotalHours));
-    }
-
-    private TimesheetDay FirstDay => _line.Days.Single(day => day.Date.Date == new DateTime(2026, 1, 1));
-    private TimesheetDay SecondDay => _line.Days.Single(day => day.Date.Date == new DateTime(2026, 1, 2));
+    private TimesheetDayResponse FirstDay => _line.Days.Single(day => day.Date.Date == DemoTimesheet.FirstDayDate);
+    private TimesheetDayResponse SecondDay => _line.Days.Single(day => day.Date.Date == DemoTimesheet.SecondDayDate);
 }

@@ -1,23 +1,26 @@
 using System.Collections.ObjectModel;
-using TimesheetCandidateTask.Api.Domain;
+using System.Net.Http;
+using TimesheetCandidateTask.Contracts;
 using TimesheetCandidateTask.Wpf.Application;
+using TimesheetCandidateTask.Wpf.Services;
 
 namespace TimesheetCandidateTask.Wpf.ViewModels;
 
 public sealed class TimesheetViewModel : ObservableObject
 {
-    private readonly TimesheetWorkspace _workspace;
-    private string _message = "Нажмите «Загрузить», чтобы открыть демонстрационный табель.";
+    private readonly ITimesheetApiClient _api;
+    private string _message = "Табель загружается…";
     private TimesheetStatus _status;
+    private bool _isLoaded;
+    private bool _isBusy;
 
-    public TimesheetViewModel(TimesheetWorkspace workspace)
+    public TimesheetViewModel(ITimesheetApiClient api)
     {
-        _workspace = workspace;
-        LoadCommand = new RelayCommand(Load);
-        AddEmployeeCommand = new RelayCommand(AddEmployee, IsDraft);
-        SaveCommand = new RelayCommand(Save, IsDraft);
-        ApproveCommand = new RelayCommand(Approve, IsDraft);
-        Load();
+        _api = api;
+        LoadCommand = new RelayCommand(LoadAsync, () => !IsBusy);
+        AddEmployeeCommand = new RelayCommand(AddEmployeeAsync, CanEdit);
+        SaveCommand = new RelayCommand(SaveAsync, CanEdit);
+        ApproveCommand = new RelayCommand(ApproveAsync, CanEdit);
     }
 
     public ObservableCollection<TimesheetLineViewModel> Lines { get; } = new();
@@ -32,66 +35,100 @@ public sealed class TimesheetViewModel : ObservableObject
         private set => SetProperty(ref _message, value);
     }
 
-    public string StatusText => _status == TimesheetStatus.Draft ? "Черновик" : "Утверждён";
+    public string StatusText => !_isLoaded ? "—" : _status == TimesheetStatus.Draft ? "Черновик" : "Утверждён";
     public decimal OverallTotal => Lines.Sum(line => line.TotalHours);
+    public bool IsReadOnly => !CanEdit();
 
-    private void Load()
+    private bool IsBusy => _isBusy;
+    private bool CanEdit() => _isLoaded && !IsBusy && _status == TimesheetStatus.Draft;
+
+    public Task LoadAsync() => RunAsync("загрузить табель", async () =>
     {
-        var timesheet = _workspace.Load();
+        var timesheet = await _api.GetAsync(DemoTimesheet.RetailId, DemoTimesheet.PeriodStart, CancellationToken.None);
+        if (timesheet is null)
+        {
+            _isLoaded = false;
+            Lines.Clear();
+            Message = $"Табель за {DemoTimesheet.PeriodStart:MMMM yyyy} не найден.";
+            return;
+        }
+
         ShowTimesheet(timesheet);
-        Message = "Демонстрационный табель загружен.";
-    }
+        Message = "Табель загружен.";
+    });
 
-    private void AddEmployee()
+    public Task AddEmployeeAsync() => RunAsync("добавить сотрудника", async () =>
     {
-        ShowTimesheet(_workspace.AddEmployee());
+        var employeeId = DemoTimesheet.FindEmployeeNotIn(Lines.Select(line => line.EmployeeId).ToList());
+        if (employeeId is null)
+        {
+            Message = "Все сотрудники точки уже есть в табеле.";
+            return;
+        }
+
+        var request = new AddTimesheetLineRequest(employeeId.Value, DemoTimesheet.PositionId, EmploymentType.Main, IsNight: false, DemoTimesheet.EmptyDays());
+        ShowTimesheet(await _api.AddLineAsync(DemoTimesheet.RetailId, DemoTimesheet.PeriodStart, request, CancellationToken.None));
         Message = "Сотрудник добавлен.";
-    }
+    });
 
-    private void Save()
+    public Task SaveAsync() => RunAsync("сохранить изменения", async () =>
     {
+        TimesheetResponse? timesheet = null;
+        foreach (var line in Lines)
+        {
+            // Комментарии сохраняются точечной операцией — по одному дню строки.
+            foreach (var (date, comment) in new[] { (DemoTimesheet.FirstDayDate, line.FirstDayComment), (DemoTimesheet.SecondDayDate, line.SecondDayComment) })
+            {
+                timesheet = await _api.UpdateCommentAsync(DemoTimesheet.RetailId, DemoTimesheet.PeriodStart, line.LineId, new UpdateDayCommentRequest(date, comment), CancellationToken.None);
+            }
+        }
+
+        if (timesheet is not null)
+        {
+            ShowTimesheet(timesheet);
+        }
+
+        Message = "Изменения сохранены.";
+    });
+
+    public Task ApproveAsync() => RunAsync("утвердить табель", async () =>
+    {
+        var request = new SaveTimesheetRequest(DemoTimesheet.RetailId, DemoTimesheet.PeriodStart, TimesheetStatus.Approved, Lines.Select(line => line.ToSaveRequest()).ToList());
+        ShowTimesheet(await _api.SaveAsync(request, CancellationToken.None));
+        Message = "Табель утверждён.";
+    });
+
+    private async Task RunAsync(string operation, Func<Task> action)
+    {
+        _isBusy = true;
+        NotifyStateChanged();
         try
         {
-            foreach (var line in Lines)
-            {
-                _workspace.UpdateComment(line.Line.Id, new DateTime(2026, 1, 1), line.FirstDayComment);
-                _workspace.UpdateComment(line.Line.Id, new DateTime(2026, 1, 2), line.SecondDayComment);
-            }
-
-            foreach (var line in Lines)
-            {
-                line.Refresh();
-            }
-
-            Message = "Изменения сохранены.";
+            await action();
         }
-        catch (KeyNotFoundException)
+        catch (TimesheetApiException exception)
         {
-            foreach (var line in Lines)
-            {
-                line.Refresh();
-            }
-
-            Message = "Не удалось обновить комментарий для выбранного дня.";
+            Message = $"Не удалось {operation}: {exception.Message}";
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            Message = $"API недоступен, не удалось {operation}. Запустите TimesheetCandidateTask.Api и повторите попытку.";
+        }
+        finally
+        {
+            _isBusy = false;
+            NotifyStateChanged();
         }
     }
 
-    private void Approve()
-    {
-        _status = _workspace.Approve().Status;
-        Message = "Табель утверждён.";
-        NotifyStateChanged();
-    }
-
-    private bool IsDraft() => _status == TimesheetStatus.Draft;
-
-    private void ShowTimesheet(Timesheet timesheet)
+    private void ShowTimesheet(TimesheetResponse timesheet)
     {
         _status = timesheet.Status;
+        _isLoaded = true;
         Lines.Clear();
         foreach (var line in timesheet.Lines)
         {
-            Lines.Add(new TimesheetLineViewModel(line, () => Message = "Есть несохранённые изменения комментариев."));
+            Lines.Add(new TimesheetLineViewModel(line, () => Message = "Есть несохранённые изменения."));
         }
 
         NotifyStateChanged();
@@ -101,6 +138,8 @@ public sealed class TimesheetViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(OverallTotal));
+        OnPropertyChanged(nameof(IsReadOnly));
+        LoadCommand.RaiseCanExecuteChanged();
         AddEmployeeCommand.RaiseCanExecuteChanged();
         SaveCommand.RaiseCanExecuteChanged();
         ApproveCommand.RaiseCanExecuteChanged();

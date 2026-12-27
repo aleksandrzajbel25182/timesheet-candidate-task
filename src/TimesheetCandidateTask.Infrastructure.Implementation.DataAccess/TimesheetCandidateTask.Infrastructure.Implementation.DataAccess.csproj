@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="6.0.36" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TimesheetCandidateTask.Domain\TimesheetCandidateTask.Domain.csproj" />
+    <ProjectReference Include="..\TimesheetCandidateTask.Infrastructure.Interfaces.DataAccess\TimesheetCandidateTask.Infrastructure.Interfaces.DataAccess.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TimesheetCandidateTask.Contracts\TimesheetCandidateTask.Contracts.csproj" />
+  </ItemGroup>
+</Project>

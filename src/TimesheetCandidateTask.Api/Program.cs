@@ -1,15 +1,14 @@
 using Microsoft.EntityFrameworkCore;
-using TimesheetCandidateTask.Api.Application;
-using TimesheetCandidateTask.Api.Infrastructure;
+using TimesheetCandidateTask.Infrastructure.Implementation.DataAccess;
+using TimesheetCandidateTask.UseCases;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddDbContext<TimesheetDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("TimesheetDatabase")));
-builder.Services.AddScoped<TimesheetService>();
+builder.Services.AddDataAccess(builder.Configuration.GetConnectionString("TimesheetDatabase")!);
+builder.Services.AddUseCases();
 
 var app = builder.Build();
 

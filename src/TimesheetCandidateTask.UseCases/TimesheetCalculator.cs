@@ -1,7 +1,7 @@
-using TimesheetCandidateTask.Api.Contracts;
-using TimesheetCandidateTask.Api.Domain;
+using TimesheetCandidateTask.Domain;
+using TimesheetCandidateTask.Contracts;
 
-namespace TimesheetCandidateTask.Api.Application;
+namespace TimesheetCandidateTask.UseCases;
 
 public static class TimesheetCalculator
 {
@@ -14,6 +14,6 @@ public static class TimesheetCalculator
             .Where(day => day.DayType == TimesheetDayType.Holiday)
             .Sum(day => day.Hours);
 
-        return new TimesheetTotalsResponse(workedHours, holidayHours, workedHours + holidayHours);
+        return new TimesheetTotalsResponse(workedHours - holidayHours, holidayHours, workedHours);
     }
 }
